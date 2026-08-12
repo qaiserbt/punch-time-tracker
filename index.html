@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Punch</title>
+<style>
+  :root{
+    --bg: #14171f;
+    --surface: #1b1f2b;
+    --surface-2: #232839;
+    --surface-3: #2b3145;
+    --ink: #ede9dd;
+    --ink-dim: #8b8fa3;
+    --ink-faint: #565c74;
+    --amber: #d9a24b;
+    --amber-dim: rgba(217,162,75,0.14);
+    --amber-glow: rgba(217,162,75,0.35);
+    --line: #2a2f42;
+    --mono: ui-monospace, 'SF Mono', 'SFMono-Regular', Menlo, Consolas, monospace;
+    --sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:
+      radial-gradient(ellipse at top, #1a1e2a 0%, var(--bg) 55%);
+    color:var(--ink);
+    font-family:var(--sans);
+    min-height:100vh;
+    padding:28px 16px 60px;
+    display:flex;
+    justify-content:center;
+  }
+  .app{width:100%;max-width:560px;}
+
+  /* header */
+  .masthead{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    padding-bottom:16px;
+    border-bottom:1px solid var(--line);
+    margin-bottom:24px;
+  }
+  .masthead-eyebrow{
+    font-size:11px;
+    letter-spacing:.18em;
+    text-transform:uppercase;
+    color:var(--amber);
+    font-weight:600;
+    margin-bottom:6px;
+  }
+  .masthead h1{
+    font-size:22px;
+    margin:0;
+    font-weight:800;
+    letter-spacing:-0.01em;
+  }
+  .masthead .date{
+    font-family:var(--mono);
+    color:var(--ink-dim);
+    font-size:12.5px;
+    margin-top:4px;
+  }
+  .wallclock{
+    font-family:var(--mono);
+    font-size:20px;
+    font-weight:600;
+    color:var(--ink-dim);
+    letter-spacing:.02em;
+    font-variant-numeric:tabular-nums;
+  }
+
+  /* big display */
+  .stage{
+    background:linear-gradient(180deg, var(--surface-2), var(--surface));
+    border:1px solid var(--line);
+    border-radius:20px;
+    padding:28px 24px 24px;
+    margin-bottom:22px;
+    position:relative;
+    overflow:hidden;
+    text-align:center;
+  }
+  .stage::before{
+    content:"";
+    position:absolute; inset:0;
+    background:radial-gradient(ellipse at 50% -10%, var(--amber-dim), transparent 60%);
+    pointer-events:none;
+    opacity:0;
+    transition:opacity .4s ease;
+  }
+  .stage.is-live::before{opacity:1;}
+  .stage-status{
+    display:inline-flex;
+    align-items:center;
+    gap:7px;
+    font-family:var(--mono);
+    font-size:11px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--ink-faint);
+    margin-bottom:14px;
+  }
+  .status-dot{
+    width:7px;height:7px;border-radius:50%;
+    background:var(--ink-faint);
+    transition:all .25s ease;
+  }
+  .stage.is-live .status-dot{
+    background:var(--amber);
+    box-shadow:0 0 0 4px var(--amber-glow);
+    animation:pulse 1.8s ease-in-out infinite;
+  }
+  .stage.is-live .stage-status{color:var(--amber);}
+  @media (prefers-reduced-motion: reduce){
+    .stage.is-live .status-dot{animation:none;}
+  }
+  @keyframes pulse{
+    0%,100%{box-shadow:0 0 0 3px var(--amber-glow);}
+    50%{box-shadow:0 0 0 7px rgba(217,162,75,0.08);}
+  }
+  .stage-name{
+    font-size:19px;
+    font-weight:700;
+    margin-bottom:6px;
+    min-height:24px;
+    color:var(--ink);
+  }
+  .stage.is-live .stage-name{color:var(--amber);}
+  .stage-timer{
+    font-family:var(--mono);
+    font-weight:600;
+    font-size:52px;
+    letter-spacing:.01em;
+    font-variant-numeric:tabular-nums;
+    line-height:1;
+    position:relative;
+  }
+
+  /* switches */
+  .section-label{
+    font-size:11px;
+    letter-spacing:.14em;
+    text-transform:uppercase;
+    color:var(--ink-faint);
+    font-weight:600;
+    margin:0 0 10px 4px;
+  }
+  .switch-list{
+    display:flex;
+    flex-direction:column;
+    gap:8px;
+    margin-bottom:26px;
+  }
+  .switch-row{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:12px;
+    padding:11px 12px;
+    cursor:pointer;
+    font-family:var(--sans);
+    color:var(--ink);
+    text-align:left;
+    width:100%;
+    transition:background .2s ease, border-color .2s ease, box-shadow .2s ease;
+    position:relative;
+  }
+  .switch-row:hover{border-color:var(--surface-3);}
+  .switch-row:focus-visible{outline:2px solid var(--amber); outline-offset:2px;}
+  .switch-row.is-active{
+    background:var(--amber-dim);
+    border-color:var(--amber);
+    box-shadow:0 0 0 1px var(--amber) inset, 0 6px 18px -8px var(--amber-glow);
+  }
+  .rocker{
+    flex:0 0 auto;
+    width:38px;height:21px;
+    background:var(--surface-3);
+    border-radius:11px;
+    position:relative;
+    transition:background .25s ease;
+  }
+  .switch-row.is-active .rocker{background:var(--amber);}
+  .rocker-knob{
+    position:absolute;
+    top:2px;left:2px;
+    width:17px;height:17px;
+    border-radius:50%;
+    background:var(--ink);
+    transition:transform .25s cubic-bezier(.4,0,.2,1);
+  }
+  .switch-row.is-active .rocker-knob{
+    transform:translateX(17px);
+    background:#1c1406;
+  }
+  .swatch{
+    flex:0 0 auto;
+    width:9px;height:9px;
+    border-radius:50%;
+  }
+  .switch-name{
+    flex:1 1 auto;
+    font-weight:600;
+    font-size:14.5px;
+    overflow:hidden;
+    text-overflow:ellipsis;
+    white-space:nowrap;
+  }
+  .switch-time{
+    flex:0 0 auto;
+    font-family:var(--mono);
+    font-size:14px;
+    color:var(--ink-dim);
+    font-variant-numeric:tabular-nums;
+  }
+  .switch-row.is-active .switch-time{color:var(--amber);font-weight:600;}
+  .del-btn{
+    flex:0 0 auto;
+    background:none;
+    border:none;
+    color:var(--ink-faint);
+    font-size:16px;
+    line-height:1;
+    padding:2px 4px;
+    cursor:pointer;
+    border-radius:6px;
+    opacity:0;
+    transition:opacity .15s ease, color .15s ease, background .15s ease;
+  }
+  .switch-row:hover .del-btn, .del-btn:focus-visible{opacity:1;}
+  .del-btn:hover{color:#e0785c;background:rgba(224,120,92,0.12);}
+
+  .add-row{
+    display:flex;
+    gap:8px;
+  }
+  .add-btn{
+    flex:1;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:8px;
+    background:transparent;
+    border:1px dashed var(--surface-3);
+    border-radius:12px;
+    padding:12px;
+    color:var(--ink-faint);
+    font-family:var(--sans);
+    font-size:13.5px;
+    font-weight:600;
+    cursor:pointer;
+    transition:all .18s ease;
+  }
+  .add-btn:hover, .add-btn:focus-visible{border-color:var(--amber);color:var(--amber);background:var(--amber-dim);}
+  .add-btn .plus-icon{
+    width:18px;height:18px;
+    border-radius:50%;
+    border:1.5px solid currentColor;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-size:13px;
+    line-height:1;
+    flex:0 0 auto;
+  }
+  .add-form{
+    display:flex;
+    gap:8px;
+    width:100%;
+  }
+  .add-form input{
+    flex:1;
+    background:var(--surface);
+    border:1px solid var(--surface-3);
+    border-radius:10px;
+    padding:10px 12px;
+    color:var(--ink);
+    font-family:var(--sans);
+    font-size:13.5px;
+  }
+  .add-form input:focus{outline:none;border-color:var(--amber);}
+  .add-form button{
+    font-family:var(--sans);
+    font-weight:700;
+    font-size:13px;
+    border-radius:10px;
+    border:1px solid var(--amber);
+    background:var(--amber-dim);
+    color:var(--amber);
+    padding:0 16px;
+    cursor:pointer;
+  }
+  .add-form button.cancel{
+    border-color:var(--line);
+    background:transparent;
+    color:var(--ink-faint);
+  }
+
+  /* punch log / ticket summary */
+  .ticket{
+    background:var(--surface);
+    border:1px solid var(--line);
+    border-radius:16px;
+    padding:20px 20px 8px;
+    position:relative;
+  }
+  .ticket-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    margin-bottom:14px;
+  }
+  .ticket-head h2{
+    font-size:14px;
+    margin:0;
+    font-weight:700;
+    letter-spacing:.02em;
+  }
+  .ticket-total{
+    font-family:var(--mono);
+    color:var(--amber);
+    font-weight:600;
+    font-size:14px;
+    font-variant-numeric:tabular-nums;
+  }
+  .log-row{
+    padding:10px 0;
+    border-top:1px dashed var(--line);
+  }
+  .log-row:first-of-type{border-top:none;}
+  .log-row-top{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    font-size:13.5px;
+    margin-bottom:6px;
+  }
+  .log-row-name{
+    display:flex;
+    align-items:center;
+    gap:8px;
+    font-weight:600;
+  }
+  .log-row-time{
+    font-family:var(--mono);
+    color:var(--ink-dim);
+    font-variant-numeric:tabular-nums;
+  }
+  .log-bar-track{
+    height:6px;
+    background:var(--surface-2);
+    border-radius:4px;
+    overflow:hidden;
+  }
+  .log-bar-fill{
+    height:100%;
+    border-radius:4px;
+    transition:width .5s ease;
+  }
+  .empty-note{
+    color:var(--ink-faint);
+    font-size:13px;
+    padding:14px 0 18px;
+    text-align:center;
+  }
+
+  .footer-row{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    margin-top:18px;
+    padding-top:4px;
+  }
+  .reset-btn{
+    background:none;
+    border:1px solid var(--line);
+    color:var(--ink-faint);
+    font-family:var(--sans);
+    font-size:12.5px;
+    font-weight:600;
+    padding:9px 14px;
+    border-radius:10px;
+    cursor:pointer;
+    transition:all .18s ease;
+  }
+  .reset-btn:hover{border-color:#e0785c;color:#e0785c;}
+  .reset-btn.confirming{border-color:#e0785c;color:#e0785c;background:rgba(224,120,92,0.1);}
+  .save-note{
+    font-size:11px;
+    color:var(--ink-faint);
+    font-family:var(--mono);
+  }
+
+  @media (max-width:420px){
+    .stage-timer{font-size:40px;}
+    .wallclock{font-size:16px;}
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <div class="masthead">
+    <div>
+      <div class="masthead-eyebrow">Punch · Daily Log</div>
+      <h1>Time Tracker</h1>
+      <div class="date" id="dateLabel">—</div>
+    </div>
+    <div class="wallclock" id="wallClock">--:--:--</div>
+  </div>
+
+  <div class="stage" id="stage">
+    <div class="stage-status"><span class="status-dot"></span><span id="stageStatusText">Not tracking</span></div>
+    <div class="stage-name" id="stageName">Pick an activity below</div>
+    <div class="stage-timer" id="stageTimer">00:00:00</div>
+  </div>
+
+  <div class="section-label">Activities — tap one to start, tap again to stop</div>
+  <div class="switch-list" id="switchList"></div>
+
+  <div class="ticket">
+    <div class="ticket-head">
+      <h2>Today's Breakdown</h2>
+      <div class="ticket-total" id="ticketTotal">00:00:00</div>
+    </div>
+    <div id="logRows"></div>
+  </div>
+
+  <div class="footer-row">
+    <span class="save-note" id="saveNote">saved locally to this device</span>
+    <button class="reset-btn" id="resetBtn">Reset day</button>
+  </div>
+
+</div>
+
+<script>
+(function(){
+  const PALETTE = ['#d9a24b','#7a85a8','#8fa37d','#c97c5d','#6b9e9e','#b08bc9','#c9a25c','#5c9db0'];
+  const DEFAULT_ACTIVITIES = [
+    {id:'prospecting', name:'Prospecting', color:'#d9a24b', totalSeconds:0},
+    {id:'driving', name:'Appt Driving', color:'#7a85a8', totalSeconds:0},
+    {id:'admin', name:'Admin Work', color:'#8fa37d', totalSeconds:0},
+  ];
+
+  function todayKey(){
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth()+1).padStart(2,'0');
+    const day = String(d.getDate()).padStart(2,'0');
+    return 'punch:day:'+y+'-'+m+'-'+day;
+  }
+
+  let state = {
+    activities: DEFAULT_ACTIVITIES.map(a=>({...a})),
+    activeId: null,
+    activeStart: null // epoch ms
+  };
+
+  const STORAGE_KEY = todayKey();
+
+  function fmt(totalSec){
+    totalSec = Math.max(0, Math.floor(totalSec));
+    const h = Math.floor(totalSec/3600);
+    const m = Math.floor((totalSec%3600)/60);
+    const s = totalSec%60;
+    return [h,m,s].map(n=>String(n).padStart(2,'0')).join(':');
+  }
+
+  function liveSeconds(activity){
+    let sec = activity.totalSeconds;
+    if(state.activeId === activity.id && state.activeStart){
+      sec += (Date.now() - state.activeStart)/1000;
+    }
+    return sec;
+  }
+
+  function persist(){
+    try{
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      document.getElementById('saveNote').textContent = 'saved locally to this device';
+    }catch(e){
+      document.getElementById('saveNote').textContent = 'save failed — will retry';
+    }
+  }
+
+  function load(){
+    try{
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if(raw){
+        const parsed = JSON.parse(raw);
+        if(parsed && Array.isArray(parsed.activities)){
+          state = parsed;
+        }
+      }
+    }catch(e){
+      // no saved entry yet — keep defaults
+    }
+    renderSwitches();
+    renderLog();
+    tick();
+  }
+
+  function colorForNewActivity(){
+    const used = new Set(state.activities.map(a=>a.color));
+    return PALETTE.find(c=>!used.has(c)) || PALETTE[state.activities.length % PALETTE.length];
+  }
+
+  function toggleActivity(id){
+    const now = Date.now();
+    if(state.activeId === id){
+      // turning off
+      const act = state.activities.find(a=>a.id===id);
+      if(act && state.activeStart){
+        act.totalSeconds += (now - state.activeStart)/1000;
+      }
+      state.activeId = null;
+      state.activeStart = null;
+    } else {
+      // switching (or starting fresh)
+      if(state.activeId){
+        const prev = state.activities.find(a=>a.id===state.activeId);
+        if(prev && state.activeStart){
+          prev.totalSeconds += (now - state.activeStart)/1000;
+        }
+      }
+      state.activeId = id;
+      state.activeStart = now;
+    }
+    renderSwitches();
+    renderLog();
+    tick();
+    persist();
+  }
+
+  function deleteActivity(id){
+    if(state.activeId === id){
+      const act = state.activities.find(a=>a.id===id);
+      if(act && state.activeStart){
+        act.totalSeconds += (Date.now()-state.activeStart)/1000;
+      }
+      state.activeId = null;
+      state.activeStart = null;
+    }
+    state.activities = state.activities.filter(a=>a.id!==id);
+    renderSwitches();
+    renderLog();
+    tick();
+    persist();
+  }
+
+  function renderSwitches(){
+    const list = document.getElementById('switchList');
+    list.innerHTML = '';
+    state.activities.forEach(act=>{
+      const row = document.createElement('button');
+      row.className = 'switch-row' + (state.activeId===act.id ? ' is-active' : '');
+      row.setAttribute('data-id', act.id);
+      row.innerHTML = `
+        <span class="rocker"><span class="rocker-knob"></span></span>
+        <span class="swatch" style="background:${act.color}"></span>
+        <span class="switch-name">${escapeHtml(act.name)}</span>
+        <span class="switch-time" id="time-${act.id}">${fmt(liveSeconds(act))}</span>
+        <button class="del-btn" data-del="${act.id}" title="Remove activity" aria-label="Remove ${escapeHtml(act.name)}">×</button>
+      `;
+      row.addEventListener('click', (e)=>{
+        if(e.target.closest('.del-btn')) return;
+        toggleActivity(act.id);
+      });
+      row.querySelector('.del-btn').addEventListener('click', (e)=>{
+        e.stopPropagation();
+        deleteActivity(act.id);
+      });
+      list.appendChild(row);
+    });
+
+    const addRow = document.createElement('div');
+    addRow.className = 'add-row';
+    addRow.id = 'addRow';
+    addRow.innerHTML = '<button class="add-btn" id="addBtn"><span class="plus-icon">+</span>Add activity</button>';
+    list.appendChild(addRow);
+    bindAddButton();
+  }
+
+  function renderLog(){
+    const rows = document.getElementById('logRows');
+    const totals = state.activities.map(a=>({...a, sec: liveSeconds(a)}));
+    const grandTotal = totals.reduce((s,a)=>s+a.sec,0);
+    const maxSec = Math.max(...totals.map(a=>a.sec), 1);
+
+    document.getElementById('ticketTotal').textContent = fmt(grandTotal);
+
+    if(totals.length === 0){
+      rows.innerHTML = '<div class="empty-note">No activities yet — add one above to start logging.</div>';
+      return;
+    }
+
+    rows.innerHTML = totals.map(a=>{
+      const pct = grandTotal > 0 ? Math.round((a.sec/grandTotal)*100) : 0;
+      const width = Math.round((a.sec/maxSec)*100);
+      return `
+        <div class="log-row">
+          <div class="log-row-top">
+            <span class="log-row-name"><span class="swatch" style="background:${a.color}"></span>${escapeHtml(a.name)}</span>
+            <span class="log-row-time">${fmt(a.sec)} · ${pct}%</span>
+          </div>
+          <div class="log-bar-track">
+            <div class="log-bar-fill" style="width:${width}%; background:${a.color}"></div>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function tick(){
+    // wall clock
+    const now = new Date();
+    document.getElementById('wallClock').textContent = now.toLocaleTimeString([], {hour12:false});
+    document.getElementById('dateLabel').textContent = now.toLocaleDateString([], {weekday:'long', month:'long', day:'numeric'});
+
+    // stage
+    const stage = document.getElementById('stage');
+    const activeAct = state.activities.find(a=>a.id===state.activeId);
+    if(activeAct){
+      stage.classList.add('is-live');
+      document.getElementById('stageStatusText').textContent = 'Tracking';
+      document.getElementById('stageName').textContent = activeAct.name;
+      document.getElementById('stageTimer').textContent = fmt(liveSeconds(activeAct));
+    } else {
+      stage.classList.remove('is-live');
+      document.getElementById('stageStatusText').textContent = 'Not tracking';
+      document.getElementById('stageName').textContent = state.activities.length ? 'Pick an activity below' : 'Add an activity to begin';
+      document.getElementById('stageTimer').textContent = '00:00:00';
+    }
+
+    // per-switch live time text (cheap update, no rebuild)
+    state.activities.forEach(a=>{
+      const el = document.getElementById('time-'+a.id);
+      if(el) el.textContent = fmt(liveSeconds(a));
+    });
+
+    // ticket total + bars (rebuild is cheap enough at 1s cadence)
+    renderLog();
+  }
+
+  function escapeHtml(str){
+    const d = document.createElement('div');
+    d.textContent = str;
+    return d.innerHTML;
+  }
+
+  // add-activity flow — the control lives as the last row of #switchList,
+  // rebuilt by renderSwitches(), so these always query it fresh.
+  function bindAddButton(){
+    const btn = document.getElementById('addBtn');
+    if(btn) btn.addEventListener('click', showAddForm);
+  }
+
+  function showAddForm(){
+    const addRow = document.getElementById('addRow');
+    if(!addRow) return;
+    addRow.innerHTML = `
+      <div class="add-form">
+        <input type="text" id="newActName" placeholder="Activity name" maxlength="28" />
+        <button id="newActSave">Add</button>
+        <button class="cancel" id="newActCancel">Cancel</button>
+      </div>
+    `;
+    const input = document.getElementById('newActName');
+    input.focus();
+
+    function commit(){
+      const name = input.value.trim();
+      if(name){
+        state.activities.push({
+          id: 'act_' + Date.now().toString(36),
+          name,
+          color: colorForNewActivity(),
+          totalSeconds: 0
+        });
+        renderSwitches();
+        renderLog();
+        persist();
+      } else {
+        renderSwitches();
+      }
+    }
+
+    document.getElementById('newActSave').addEventListener('click', commit);
+    document.getElementById('newActCancel').addEventListener('click', renderSwitches);
+    input.addEventListener('keydown', (e)=>{
+      if(e.key === 'Enter') commit();
+      if(e.key === 'Escape') renderSwitches();
+    });
+  }
+
+  // reset day
+  let resetArmed = false;
+  let resetTimer = null;
+  const resetBtn = document.getElementById('resetBtn');
+  resetBtn.addEventListener('click', ()=>{
+    if(!resetArmed){
+      resetArmed = true;
+      resetBtn.textContent = 'Confirm reset?';
+      resetBtn.classList.add('confirming');
+      resetTimer = setTimeout(()=>{
+        resetArmed = false;
+        resetBtn.textContent = 'Reset day';
+        resetBtn.classList.remove('confirming');
+      }, 3000);
+    } else {
+      clearTimeout(resetTimer);
+      state.activities.forEach(a=>a.totalSeconds=0);
+      state.activeId = null;
+      state.activeStart = null;
+      resetArmed = false;
+      resetBtn.textContent = 'Reset day';
+      resetBtn.classList.remove('confirming');
+      renderSwitches();
+      renderLog();
+      tick();
+      persist();
+    }
+  });
+
+  load();
+  setInterval(tick, 1000);
+})();
+</script>
+</body>
+</html>
